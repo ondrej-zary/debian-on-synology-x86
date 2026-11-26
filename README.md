@@ -54,14 +54,42 @@ Remember to replace the biosdisk.mod in /usr/lib/grub/i386-pc/ with the pached o
 
 Making LEDs work in Debian
 --------------------------
-
 Modules required for HDD LEDs to work:
 1. gpio-ich - to access ICH9 GPIO pins (in-kernel but not shipped by Debian)
 2. synology-x86 - to register specific ICH9 GPIO pins as LEDs
 3. ledtrig-blkdev - to make the LEDs blink
 
-Using DKMS to compile the modules:
+To build the modules using DKMS:
+1. Install the DKMS and linux-headers package:
 
+       # apt install dkms linux-headers-amd64
+
+2. Copy gpio-ich-1.0, ledtrig-blkdev-1.0 and synology-x86-1.0 directories to /usr/src:
+
+       # cp -a gpio-ich-1.0 synology-x86-1.0 ledtrig-blkdev-1.0 /usr/src/ &&
+       # chown -R root:root /usr/src/gpio-ich-1.0 /usr/src/synology-x86-1.0 /usr/src/ledtrig-blkdev-1.0
+
+3. Use DKMS to compile and install the modules:
+
+       # /usr/lib/dkms/common.postinst gpio-ich 1.0
+       # /usr/lib/dkms/common.postinst synology-x86 1.0
+       # /usr/lib/dkms/common.postinst ledtrig-blkdev 1.0
+
+To activate the LEDs early
+1. Add modules to /etc/initramfs-tools/modules:
+
+       # echo leds-gpio >>/etc/initramfs-tools/modules
+       # echo gpio-ich >>/etc/initramfs-tools/modules
+       # echo synology-x86 >>/etc/initramfs-tools/modules
+       # echo ledtrig-blkdev >>/etc/initramfs-tools/modules
+
+2. Add script to activate LEDs:
+
+       # install leds-setup.sh /etc/initramfs-tools/scripts/init-premount/
+
+3. Update the initramfs:
+
+       # update-initramfs -u
 
 DS411+/DS411+II BIOS limitations
 --------------------------------

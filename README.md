@@ -1,2 +1,257 @@
-# debian-on-synology-x86
 Running Debian on x86 Synology NAS
+==================================
+
+As DSM 6.2 is EoL (End of Life), older Synology NAS are out of support.  
+To keep them updated, you can replace the DSM with a free Linux distribution, such as Debian.
+
+Installing Debian on Synology DS411+ and DS411+II
+-------------------------------------------------
+1. Make Debian installer USB drive that works with serial console:
+
+       $ mkdir debtmp && cd debtmp && 7z x ../debian-13.1.0-amd64-netinst.iso
+       $ EDITOR isolinux/isolinux.cfg
+               add "serial 1 115200" as first line
+       $ EDITOR isolinux/txt.cfg isolinux/adtxt.cfg
+               append " console=ttyS1,115200" to "append" line(s)
+       $ xorriso -as mkisofs -r -J -joliet-long -l -cache-inodes -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin -partition_offset 16 \
+          -A "Debian 13.1.0 amd64 n" -b isolinux/isolinux.bin -c isolinux/boot.cat -no-emul-boot -boot-load-size 4 -boot-info-table \
+          -o ../debian-13.1.0-amd64-serial.iso .
+       $ cd .. && rm -r debtmp
+       # dd if=debian-13.1.0-amd64-serial.iso of=/dev/sdX bs=512K oflag=direct status=progress
+
+   You can also add VGA connector (see below) and use unmodified Debian installer.
+2. Erase internal USB drive (backup using dd if you ever want to use DSM again) or remove it and use a external one.
+3. Connect serial console, insert Debian installer USB drive and power on. You can connect to the console using e.g.:
+
+       $ screen /dev/ttyXXX 115200
+
+   You'll need to switch virtual consoles (to shell and back to installer) during install.  
+   It's done by pressing Ctrl+A and then the number (1 to 4 - as seen in the first line).  
+   Depending on the terminal used, it might require escaping the Ctrl+A sequence - e.g. (for screen) pressing Ctrl+A, then A again and then the number.
+4. During install, create a partition (ext4) on "128.5 MB Synology Diskstation" drive and mount it as "/boot".  
+5. When the kernel (linux-image) is updated from web, /boot will run out of space. To reduce initramfs size, set
+
+       "MODULES=dep"
+
+   in /target/etc/initramfs-tools/initramfs.conf
+   Also mount /sys in target or update-initramfs will fail ("MODULES=dep" requires sysfs):
+
+       # mount --bind /sys /target/sys
+
+6. Before installing GRUB, switch to shell and replace /target/usr/lib/grub/i386-pc/biosdisk.mod with patched one.  
+   Also make sure that the serial console is properly configured in /target/etc/default/grub:
+
+       GRUB_CMDLINE_LINUX_DEFAULT="console=ttyS1,115200n8 console=tty0 quiet"
+       GRUB_TERMINAL_INPUT="console serial"
+       GRUB_TERMINAL_OUTPUT="gfxterm serial"
+       GRUB_SERIAL_COMMAND="serial --unit=1 --speed=115200 --stop=1"
+
+   Then switch back and install GRUB on the "128.5 MB Synology Diskstation" drive.  
+
+**WARNING: Watch out for GRUB updates after install!**  
+Remember to replace the biosdisk.mod in /usr/lib/grub/i386-pc/ with the pached one after each GRUB update and then run grub-install manually!
+
+
+Making LEDs work in Debian
+--------------------------
+
+Modules required for HDD LEDs to work:
+1. gpio-ich - to access ICH9 GPIO pins (in-kernel but not shipped by Debian)
+2. synology-x86 - to register specific ICH9 GPIO pins as LEDs
+3. ledtrig-blkdev - to make the LEDs blink
+
+Using DKMS to compile the modules:
+
+
+DS411+/DS411+II BIOS limitations
+--------------------------------
+ - supports booting from USB devices ONLY (does NOT support booting from SATA)
+ - does not have serial redirection support (you need VGA to see anything)
+ - USB keyboard support is buggy ("f" character is inserted randomly - with some keyboards?)
+ - int13 support is buggy, preventing GRUB2 from working
+
+Boot order is:
+ 1. internal USB DOM
+ 2. lower external USB
+ 3. upper external USB
+
+To boot from external drive, the internal USB DOM must be either disconnected or erased.  
+There's no limit on USB device IDs - the BIOS will boot from any USB drive (not only f400:f400).
+
+The BIOS int13 bug
+------------------
+The BIOS breaks when get_diskinfo_int13_extensions is called 16 times.  
+All subsequent int13 disk accesses will fail.  
+As GRUB opens and closes disks multiple times, biosdisk calls that function repeatedly,
+resulting in failure before loading normal.mod.  
+The funny thing: the bug disappears when an USB input device (keyboard or mouse) is connected.
+
+Patch: https://gitlab.freedesktop.org/gnu-grub/grub/-/merge_requests/340
+
+Debugging GRUB with serial console
+----------------------------------
+Debugging GRUB without VGA might seem impossible but it's not.  
+The key is to add serial and terminal modules into first stage (core.img) and configure them.
+
+ 1. Run "grub-install -v" to get grub-mkimage parameters:
+
+        # grub-install -v /dev/sdX | grep grub-mkimage
+
+ 2. Edit /boot/grub/i386-pc/load.cfg and prepend:
+
+        serial --unit=1 --speed=115200
+        terminal_input serial console
+        terminal_output serial console
+
+ 3. Generate core.img by running grub-mkimage with parameters from step 1, appending 'serial' and 'terminal':
+
+        # grub-mkimage --directory '/usr/lib/grub/i386-pc' --prefix '/boot/grub' --output '/boot/grub/i386-pc/core.img' --format 'i386-pc' \
+          --compression 'auto' --config '/boot/grub/i386-pc/load.cfg' 'ext2' 'part_msdos' 'biosdisk' 'search_fs_uuid' 'serial' 'terminal'
+
+ 4. Install the generated core.img to the USB drive:
+
+        # grub-bios-setup -d '/boot/grub/i386-pc' /dev/sdX
+
+
+DS411+II hardware
+------------------------
+**PCB marking:** PN:08-06ADI4111 ADI41LI Ver:1.1  
+DS411+ and DS411+II are the same, except for CPU.
+
+**Interesting ICs:**
+
+PCB marking | IC type
+------------|--------
+U3          | Lattice LC4064V-75TN100
+U6          | ITE IT8720F
+U17         | Microchip PIC16F883-I/SS
+
+**Connectors:**
+
+PCB marking | Connector usage
+------------|----------------
+JP1         | 3.3V UART
+JP3         | ??? (unpopulated)
+J1          | JTAG for U3 (unpopulated)
+J2          | LPC
+J3          | USB DOM (Disk On Module)
+J4          | VGA
+
+**JP1 (3.3V UART pinout):**
+
+Pin | Signal
+----|-------
+1   | VCC (3.3V)
+2   | GND
+3   | N/C
+4   | TX
+5   | N/C
+6   | RX
+
+Parameters: 115200bps, 8 bits, no parity, 1 stop bit  
+Connected to SIN2/SOUT2 of Super I/O (ttyS0 with Synology kernel, ttyS1 with unpatched kernel)  
+**Synology GRUB and kernel are patched to swap serial ports!**
+
+**J1 (JTAG for U3) pinout:**
+
+Pin | Signal
+----|-------
+1   | VCC
+2   | TDO
+3   | TDI
+4   | VCCO through 10K resistor
+5   | N/C
+6   | TMS
+7   | GND
+8   | TCK
+
+**J2 (LPC) pinout:**
+
+Pin | Signal
+----|-------
+1   | VIDVCC
+2   | LFRAME#
+3   | LAD0
+4   | LRESET#
+5   | LAD1
+6   | ???
+7   | LAD2
+8   | N/C
+9   | LAD3
+10  | N/C
+11  | GND
+12  | N/C
+
+**J3 (USB DOM) pinout:**
+
+Pin | Signal
+----|-------
+1   | +5V
+2   | +5V
+3   | DATA-
+4   | DATA-
+5   | DATA+
+6   | DATA+
+7   | GND
+8   | GND
+9   | N/C
+10  | N/C
+
+Might look like two USB ports but it's just one - pins 3&4 and 5&6 are connected in parallel.
+
+**J4 (VGA) pinout:**
+
+Pin | Signal    | Note
+----|-----------|-----
+1   | RED       |
+2   | RED GND   |
+3   | GREEN     |
+4   | GREEN GND | 
+5   | BLUE      |
+6   | BLUE GND  |
+7   | +5V       |
+8   | SDA       |
+9   | HSYNC     | must be bridged
+10  | SCL       |
+11  | VSYNC     | must be bridged
+12  | GND       |
+
+The HSYNC and VSYNC signals are not connected because of a missing 6-pin component (probably ESD protection) near the front panel connector.  
+Solder two thin wires to bridge the outer pads.  
+Use Insert key to enter BIOS SETUP (mostly useless).
+
+**Front panel:**
+ - HDD LEDs (dual green/amber with common GND) are controlled by ICH9 GPIO
+ - LAN LED is controlled by NIC (HW)
+ - POWER and STATUS LEDs are controlled by U17 (PIC)
+
+**HDD LED GPIO pins:**
+
+Function   | GPIO pin
+-----------|---------
+HDD1 green | 16
+HDD1 amber | 18
+HDD2 green | 20
+HDD2 amber | 32
+HDD3 green | 33
+HDD3 amber | 34
+HDD4 green | 49
+HDD4 amber | 55
+
+gpio-ich kernel module is needed to control ICH9 GPIO pins but it's not shipped by Debian.
+
+Example to turn on HDD1 green LED:
+
+    # gpioset -c 0 16=1
+
+**POWER and STATUS LEDs, buttons:**
+
+Power button, reset button, POWER and STATUS LEDs and various other features are controlled by U17 (Microchip PIC16F883).  
+PIC is connected to SIN1/SOUT1 of Super I/O (ttyS1 with Synology kernel, ttyS0 with unpatched kernel).  
+As PIC runs at 5V but Super I/O uses 3.3V levels, they're connected through a transistor-based level converter.
+**Synology GRUB and kernel are patched to swap serial ports!**
+
+The protocol matches mostly the protocol from newer Synology models with one exception: a minus character (0x2d) must be
+prepended to each command or it will be ignored.  
+It works without the minus character with Synology kernel because  
+**THE SYNOLOGY KERNEL IS PATCHED TO PREPEND MINUS CHARACTER TO EACH WRITE!**

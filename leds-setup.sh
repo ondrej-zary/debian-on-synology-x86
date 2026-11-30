@@ -1,16 +1,15 @@
 #!/bin/sh
-echo blkdev >/sys/class/leds/synology\:green\:hdd1/trigger
-echo 1 >/sys/class/leds/synology\:green\:hdd1/invert
-echo /dev/disk/by-path/pci-0000:00:1f.2-ata-1 >/sys/class/leds/synology\:green\:hdd1/link_dev_by_path
+LED_BASE="/sys/class/leds/synology:green"
+SATA_BASE="/dev/disk/by-path/pci-0000:00:1f.2"
 
-echo blkdev >/sys/class/leds/synology\:green\:hdd2/trigger
-echo 1 >/sys/class/leds/synology\:green\:hdd2/invert
-echo /dev/disk/by-path/pci-0000:00:1f.2-ata-2 >/sys/class/leds/synology\:green\:hdd2/link_dev_by_path
+echo blkdev >"$LED_BASE":hdd1/trigger
+echo "$SATA_BASE"-ata-1 >"$LED_BASE":hdd1/link_dev_by_path 2>/dev/null && echo 1 >"$LED_BASE":hdd1/invert
 
-echo blkdev >/sys/class/leds/synology\:green\:hdd3/trigger
-echo 1 >/sys/class/leds/synology\:green\:hdd3/invert
-echo /dev/disk/by-path/pci-0000:00:1f.2-ata-3 >/sys/class/leds/synology\:green\:hdd3/link_dev_by_path
+echo blkdev >"$LED_BASE":hdd2/trigger
+echo "$SATA_BASE"-ata-2 >"$LED_BASE":hdd2/link_dev_by_path 2>/dev/null && echo 1 >"$LED_BASE":hdd2/invert
 
-echo blkdev >/sys/class/leds/synology\:green\:hdd4/trigger
-echo 1 >/sys/class/leds/synology\:green\:hdd4/invert
-echo /dev/disk/by-path/pci-0000:00:1f.2-ata-4 >/sys/class/leds/synology\:green\:hdd4/link_dev_by_path
+echo blkdev >"$LED_BASE":hdd3/trigger
+echo "$SATA_BASE"-ata-3 >"$LED_BASE":hdd3/link_dev_by_path 2>/dev/null && echo 1 >"$LED_BASE":hdd3/invert
+
+echo blkdev >"$LED_BASE":hdd4/trigger
+echo "$SATA_BASE"-ata-4 >"$LED_BASE":hdd4/link_dev_by_path 2>/dev/null && echo 1 >"$LED_BASE":hdd4/invert

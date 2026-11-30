@@ -75,7 +75,7 @@ To build the modules using DKMS:
        # /usr/lib/dkms/common.postinst synology-x86 1.0
        # /usr/lib/dkms/common.postinst ledtrig-blkdev 1.0
 
-To activate the LEDs early
+To activate HDD LEDs early:
 1. Add modules to /etc/initramfs-tools/modules:
 
        # echo leds-gpio >>/etc/initramfs-tools/modules
@@ -85,7 +85,7 @@ To activate the LEDs early
 
 2. Add script to activate LEDs:
 
-       # install leds-setup.sh /etc/initramfs-tools/scripts/init-premount/
+       # install hdd-leds.sh /etc/initramfs-tools/scripts/init-premount/
 
 3. Update the initramfs:
 

@@ -52,8 +52,8 @@ Installing Debian on Synology DS411+ and DS411+II
 Remember to replace the biosdisk.mod in /usr/lib/grub/i386-pc/ with the pached one after each GRUB update and then run grub-install manually!
 
 
-Making LEDs work in Debian
---------------------------
+Making HDD LEDs work in Debian
+------------------------------
 Modules required for HDD LEDs to work:
 1. gpio-ich - to access ICH9 GPIO pins (in-kernel but not shipped by Debian)
 2. synology-x86 - to register specific ICH9 GPIO pins as LEDs
@@ -90,6 +90,18 @@ To activate HDD LEDs early:
 3. Update the initramfs:
 
        # update-initramfs -u
+
+Making front panel work in Debian
+---------------------------------
+1. Add initramfs script to make POWER LED on and STATUS LED blinking during boot:
+       # install frontpanel-boot.sh /etc/initramfs-tools/scripts/init-premount/
+       # update-initramfs -u
+2. Add rc.local script to beep and make STATUS LED on when boot is complete:
+       # install rc.local /etc/
+3. Add systemd shutdown script to reset front panel on reboot:
+       # install -d /usr/lib/systemd/system-shutdown/
+       # install frontpanel-reboot.sh /usr/lib/systemd/system-shutdown/
+
 
 DS411+/DS411+II BIOS limitations
 --------------------------------

@@ -1,0 +1,5 @@
+#!/bin/sh
+# STATUS LED = steady green
+echo -n "-8" >/dev/ttyS0
+# short beep
+echo -n "-2" >/dev/ttyS0

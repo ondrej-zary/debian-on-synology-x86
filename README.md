@@ -91,6 +91,10 @@ To activate HDD LEDs early:
 
        # update-initramfs -u
 
+To turn the LEDs amber on HDD error, add smartmontools script:
+
+       # install 05hdd-leds-warning /etc/smartmontools/run.d/
+
 Making front panel work in Debian
 ---------------------------------
 1. Add initramfs script to make POWER LED on and STATUS LED blinking during boot:

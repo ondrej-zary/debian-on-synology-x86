@@ -1,0 +1,13 @@
+#!/bin/sh
+LEDS_DIR="/sys/class/leds"
+MAJOR_MINOR=$(stat -c %Hr:%Lr "$SMARTD_DEVICE")
+GREEN_LED=$(ls /sys/dev/block/"$MAJOR_MINOR"/linked_leds | grep synology:green)
+if [ -n "$GREEN_LED" ]; then
+	# disable green LED
+	echo none >"$LEDS_DIR"/"$GREEN_LED"/trigger
+	# enable amber LED
+	AMBER_LED=$(echo "$GREEN_LED" | sed -e 's/green/amber/')
+	echo blkdev >"$LEDS_DIR"/"$AMBER_LED"/trigger
+	echo 1 >"$LEDS_DIR"/"$AMBER_LED"/invert
+	echo "$SMARTD_DEVICE" >"$LEDS_DIR"/"$AMBER_LED"/link_dev_by_path 2>/dev/null
+fi

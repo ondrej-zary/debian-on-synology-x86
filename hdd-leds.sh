@@ -1,4 +1,18 @@
 #!/bin/sh
+
+PREREQ=""
+prereqs()
+{
+ echo "$PREREQ"
+}
+case $1 in
+# get pre-requisites
+prereqs)
+ prereqs
+ exit 0
+ ;;
+esac
+
 LED_BASE="/sys/class/leds/synology:green"
 SATA_BASE="/dev/disk/by-path/pci-0000:00:1f.2"
 

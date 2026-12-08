@@ -28,25 +28,39 @@ Installing Debian on Synology DS411+ and DS411+II
    You'll need to switch virtual consoles (to shell and back to installer) during install.  
    It's done by pressing Ctrl+A and then the number (1 to 4 - as seen in the first line).  
    Depending on the terminal used, it might require escaping the Ctrl+A sequence - e.g. (for screen) pressing Ctrl+A, then A again and then the number.
-4. During install, create a partition (ext4) on "128.5 MB Synology Diskstation" drive and mount it as "/boot".  
-5. When the kernel (linux-image) is updated from web, /boot will run out of space. To reduce initramfs size, set
+4. Choose "Install" in the boot menu. Configure software RAID as you wish but remember to create a partition (ext4) on
+   "128.5 MB Synology Diskstation" drive and mount it as "/boot".
+5. During "Installing base system" phase (around 80%), switch to shell and set (use the nano editor):
 
-       "MODULES=dep"
+       MODULES=dep
 
-   in /target/etc/initramfs-tools/initramfs.conf
+   in /target/etc/initramfs-tools/initramfs.conf (wait until the file appears).
    Also mount /sys in target or update-initramfs will fail ("MODULES=dep" requires sysfs):
 
        # mount --bind /sys /target/sys
 
+   This will reduce initramfs size so that /boot will not run out of space when kernel (linux-image) is updated later during install.
 6. Before installing GRUB, switch to shell and replace /target/usr/lib/grub/i386-pc/biosdisk.mod with patched one.  
    Also make sure that the serial console is properly configured in /target/etc/default/grub:
 
        GRUB_CMDLINE_LINUX_DEFAULT="console=ttyS1,115200n8 console=tty0 quiet"
-       GRUB_TERMINAL_INPUT="console serial"
-       GRUB_TERMINAL_OUTPUT="gfxterm serial"
-       GRUB_SERIAL_COMMAND="serial --unit=1 --speed=115200 --stop=1"
 
    Then switch back and install GRUB on the "128.5 MB Synology Diskstation" drive.  
+7. Finish the installation procedure and reboot to Debian.
+
+If you want the GRUB to work also on the VGA output, edit /etc/default/grub and replace:
+
+    GRUB_TERMINAL=serial
+
+with
+
+    GRUB_TERMINAL_INPUT="console serial"
+    GRUB_TERMINAL_OUTPUT="gfxterm serial"
+
+Then run update-grub:
+
+       # update-grub
+
 
 **WARNING: Watch out for GRUB updates after install!**  
 Remember to replace the biosdisk.mod in /usr/lib/grub/i386-pc/ with the pached one after each GRUB update and then run grub-install manually!

@@ -80,7 +80,7 @@ To build the modules using DKMS:
 
 2. Copy gpio-ich-1.0, ledtrig-blkdev-1.0 and synology-x86-1.0 directories to /usr/src:
 
-       # cp -a gpio-ich-1.0 synology-x86-1.0 ledtrig-blkdev-1.0 /usr/src/ &&
+       # cp -a gpio-ich-1.0 synology-x86-1.0 ledtrig-blkdev-1.0 /usr/src/
        # chown -R root:root /usr/src/gpio-ich-1.0 /usr/src/synology-x86-1.0 /usr/src/ledtrig-blkdev-1.0
 
 3. Use DKMS to compile and install the modules:
@@ -112,14 +112,39 @@ To turn the LEDs amber on HDD error, add smartmontools script:
 Making front panel work in Debian
 ---------------------------------
 1. Add initramfs script to make POWER LED on and STATUS LED blinking during boot:
+
        # install frontpanel-boot.sh /etc/initramfs-tools/scripts/init-premount/
        # update-initramfs -u
+
 2. Add rc.local script to beep and make STATUS LED on when boot is complete:
+
        # install rc.local /etc/
+
 3. Add systemd shutdown script to reset front panel on reboot:
+
        # install -d /usr/lib/systemd/system-shutdown/
        # install frontpanel-reboot.sh /usr/lib/systemd/system-shutdown/
 
+MAC address
+-----------
+The MAC address is different when Debian is booted - 00:24:1d instead of the expected 00:11:32 address printed
+on the label located on the rear side of the NAS.  
+The 00:24:1d prefix suggests that the board was probably manufactured by GigaByte. Synology did not program
+their MAC address into ethernet chip's EEPROM but load it on boot from the USB DOM.  
+To get the Synology MAC, create a systemd link file /etc/systemd/network/10-mac.link:
+
+    [Match]
+    PermanentMACAddress=00:24:1d:xx:yy:zz
+    
+    [Link]
+    MACAddress=00:11:32:uu:vv:ww
+
+where PermanentMACAddress is the EEPROM address (as shown by "ip addr") and MACAddress is the label address.  
+Changing MAC address this way will prevent systemd from renaming the interface to the "predictable" network interface name
+so replace all occurances of enp3s0 with eth0 in /etc/network/interfaces.  
+Then update the initramfs and reboot:
+
+    # update-initramfs -u && reboot
 
 DS411+/DS411+II BIOS limitations
 --------------------------------

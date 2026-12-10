@@ -300,7 +300,9 @@ Pin | Signal    | Note
 12  | GND       |
 
 The HSYNC and VSYNC signals are not connected because of a missing 6-pin component (probably ESD protection) near the front panel connector.  
-Solder two thin wires to bridge the outer pads.  
+Solder two thin wires to bridge the outer pads - as seen on the photo:
+![](ds411+_vga_mod.jpg)
+
 Use Insert key to enter BIOS SETUP (mostly useless).
 
 **Front panel:**
